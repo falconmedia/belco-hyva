@@ -2,11 +2,12 @@
 /**
  * @package     Belco_Hyva
  * @since       version 0.4.1
- * @update      version 0.4.7
+ * @update      version 0.4.11.1
  * @copyright 2025 Falcon Media. All rights reserved.
  * https://www.falconmedia.nl
  */
 
+use Belco\Hyva\ViewModel\WidgetStatus;
 use Hyva\Theme\ViewModel\HyvaCsp;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -15,14 +16,28 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var HyvaCsp|null $hyvaCsp */
 
+// Render nothing unless a Shop id is configured (store-level config, safe for full page cache)
+$widgetStatus = $block->getData('widget_status');
+if (!$widgetStatus instanceof WidgetStatus || !$widgetStatus->isEnabled()) {
+    return;
+}
 ?>
 
 <script>
     (function () {
         window.belcoConfig = null;
         function loadBelcoConfigAndWidget() {
-            // Fetch belcoConfig dynamically to avoid caching sensitive data
-            fetch('<?= $escaper->escapeJs($block->getUrl('belco/config')) ?>', { credentials: 'same-origin' })
+            // Fetch belcoConfig dynamically (uncached POST, protected by form key) to avoid caching sensitive data
+            var formKey = window.hyva && typeof window.hyva.getFormKey === 'function' ? window.hyva.getFormKey() : '';
+            if (!formKey) {
+                return;
+            }
+            fetch('<?= $escaper->escapeJs($block->getUrl('belco/config')) ?>', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: new URLSearchParams({ form_key: formKey })
+            })
                 .then(function(response) {
                     if (!response.ok) {
                         throw new Error('Belco config request failed');
@@ -30,7 +45,13 @@ use Magento\Framework\View\Element\Template;
                     return response.json();
                 })
                 .then(function(config) {
-                    if (!config || !config.shopId) {
+                    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+                        return;
+                    }
+                    if (typeof config.shopId !== 'string' && typeof config.shopId !== 'number') {
+                        return;
+                    }
+                    if (!config.shopId) {
                         return;
                     }
                     window.belcoConfig = config;

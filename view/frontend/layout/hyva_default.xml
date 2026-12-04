@@ -3,6 +3,7 @@
 /**
  * @package     Belco_Hyva
  * @since       version 0.4
+ * @update      version 0.4.11.1
  * Copyrights 2024 Falcon Media. All rights reserved.
  * https://www.falconmedia.nl
  */
@@ -13,7 +14,11 @@
 >
     <body>
         <referenceContainer name="before.body.end">
-            <block name="belco_widget" template="Belco_Hyva::belco.phtml"/>
+            <block name="belco_widget" template="Belco_Hyva::belco.phtml">
+                <arguments>
+                    <argument name="widget_status" xsi:type="object">Belco\Hyva\ViewModel\WidgetStatus</argument>
+                </arguments>
+            </block>
         </referenceContainer>
     </body>
 </page>
